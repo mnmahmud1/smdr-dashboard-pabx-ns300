@@ -1,0 +1,45 @@
+export default async function (el, A) {
+  const { h, $, $$, put, icon, num } = A;
+  const { trendDraw } = await import(`./dashboard.js?v=${document.documentElement.dataset.v}`);
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, p2 = x => String(x).padStart(2, '0');
+  const last = await A.get('stats.widget', { name: 'cards' }), end = last.last_at ? new Date(last.last_at.replace(' ', 'T')) : new Date();
+  const f = { start: iso(new Date(end.getFullYear(), end.getMonth(), 1)), end: iso(new Date(end.getFullYear(), end.getMonth() + 1, 0)), ext: '' };
+  put(el, h`${A.head('Statistik', 'Analisis panggilan berdasarkan arah, ekstensi, nomor, dan waktu.', h`<button class="btn" data-fs>${icon('expand', 's')}Layar penuh</button>`)}
+  <div class="card tb" style="margin-bottom:18px;border:0"><label class="nowrap">Dari <input class="in" type="date" name="start" style="width:150px" value="${f.start}"></label><label class="nowrap">Sampai <input class="in" type="date" name="end" style="width:150px" value="${f.end}"></label><select class="in" name="ext" style="width:210px" aria-label="Ekstensi"><option value="">Semua ekstensi</option>${(A.look.ext || []).map(x => h`<option value="${x.ext}">${x.ext}${x.name ? ' · ' + x.name : ''}</option>`)}</select><span class="sp"></span>${[['1', 'Bulan terakhir'], ['3', '3 bulan'], ['12', '12 bulan'], ['all', 'Semua']].map(([k, l]) => h`<button class="btn s" data-r="${k}">${l}</button>`)}</div>
+  <div class="grid g4" data-c></div><div data-g></div>`);
+  $('[data-fs]', el).onclick = () => A.full(el);
+  const W = n => () => A.get('stats.widget', { name: n, ...f });
+  const nm = r => r.name ? `${r.ext} · ${r.name.length > 16 ? r.name.slice(0, 15) + '…' : r.name}` : r.ext, NM = r => r.name ? `${r.ext} · ${r.name}` : `Ekstensi ${r.ext}`;
+  const hb = (key, label, color, o) => d => d.rows.length ? { cfg: { type: 'hbar', labels: d.rows.map(o.lab || nm), title: i => (o.full || NM)(d.rows[i]), series: [{ label, color, data: d.rows.map(r => r[key]) }], fmt: o.fmt, tip: i => o.tip(d.rows[i]) }, table: { head: o.head, rows: d.rows.map(o.row) } } : null;
+  const S = Object.entries(A.DIR);
+  let cs = 0;
+  function cards() {
+    const C = $('[data-c]', el), s = ++cs; put(C, [1, 2, 3, 4].map(() => h`<div class="card stat"><span class="sk" style="height:76px"></span></div>`));
+    W('cards')().then(n => { if (s !== cs) return; put(C, [['Total panggilan', 'phone', num(n.total), `${num(n.internal)} internal`], ['Masuk', 'in', num(n.in_first), `${num(n.missed)} tak terjawab (${+n.in_first ? Math.round(n.missed / n.in_first * 100) : 0}%), dering rata-rata ${n.avg_ring ? Math.round(n.avg_ring) + ' dtk' : '–'}`], ['Keluar', 'out', num(n.out), `Bicara ${A.durLong(n.out_sec)}, ${num(n.sli)} ke luar negeri`], ['Estimasi biaya', 'money', A.rp(n.cost), 'Tarif IndiHome, panggilan keluar']].map(([l, i, v, x]) => h`<div class="card stat"><div class="l">${icon(i)}${l}</div><div class="v">${v}</div><div class="d">${x}</div></div>`)); }).catch(A.fail);
+  }
+  const heat = d => {
+    if (!d.rows.length) return null;
+    const m = {}, hs = d.rows.map(r => +r.h), a = Math.min(7, ...hs), b = Math.max(17, ...hs), H = Array.from({ length: b - a + 1 }, (_, i) => a + i), N = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    d.rows.forEach(r => m[r.d + '-' + r.h] = +r.n); const mx = Math.max(...Object.values(m)), D = [0, 1, 2, 3, 4, 5, 6].filter(i => i < 5 || H.some(x => m[i + '-' + x]));
+    const cell = (i, x) => { const v = m[i + '-' + x] || 0, p = Math.round(v / mx * 88) + 8; return h`<span class="c" title="${N[i]} ${p2(x)}.00–${p2(x)}.59: ${num(v)} panggilan" style="background:${v ? `color-mix(in srgb,var(--s1) ${p}%,var(--card))` : 'var(--line2)'};color:${p > 55 ? '#fff' : 'var(--ink)'}">${v || ''}</span>`; };
+    return { html: h`<div class="tw"><div class="heat" style="grid-template-columns:40px repeat(${H.length},minmax(28px,1fr));min-width:${H.length * 32 + 46}px"><span></span>${H.map(x => h`<span class="h">${p2(x)}</span>`)}${D.map(i => h`<span class="y">${N[i]}</span>${H.map(x => cell(i, x))}`)}</div></div>`, table: { head: ['Hari', ...H.map(p2)], rows: D.map(i => [N[i], ...H.map(x => m[i + '-' + x] || 0)]) } };
+  };
+  function draw() {
+    cards(); const g = $('[data-g]', el); g.replaceChildren();
+    const row = (...c) => { const x = A.node(h`<div class="grid ${c.length > 1 ? 'g2' : ''}"></div>`); x.append(...c); g.append(x); }, C = A.chartCard;
+    row(C({ title: 'Tren panggilan', sub: 'Per hari untuk rentang sampai dua bulan, selebihnya per bulan', load: W('trend'), draw: trendDraw(A), tall: 1 }));
+    row(C({ title: 'Jam sibuk', sub: 'Jumlah panggilan per jam', load: W('hour'), draw: d => d.rows.some(r => +r.internal + +r.in + +r.out) ? { cfg: { type: 'bar', labels: d.rows.map(r => p2(r.k)), title: i => `Pukul ${p2(d.rows[i].k)}.00–${p2(d.rows[i].k)}.59`, series: S.map(([k, [l, c]]) => ({ label: l, color: c, data: d.rows.map(r => r[k]) })) }, table: { head: ['Jam', 'Internal', 'Masuk', 'Keluar'], rows: d.rows.map(r => [p2(r.k) + '.00', num(r.internal), num(r.in), num(r.out)]) } } : null }),
+      C({ title: 'Kepadatan hari dan jam', sub: 'Makin pekat makin ramai', load: W('heat'), draw: heat }));
+    row(C({ title: 'Ekstensi paling sering menelepon', sub: 'Internal dan keluar', load: W('topext'), draw: hb('total', 'Panggilan', '--s1', { tip: r => `${num(r.internal)} internal, ${num(r.out)} keluar`, head: ['Ekstensi', 'Internal', 'Keluar', 'Total'], row: r => [NM(r), num(r.internal), num(r.out), num(r.total)] }) }),
+      C({ title: 'Biaya keluar per ekstensi', sub: 'Estimasi, menurut menu Tarif Telepon', load: W('outcost'), draw: hb('cost', 'Estimasi biaya', '--s3', { fmt: A.rp, tip: r => `${num(r.total)} panggilan, ${A.durLong(r.sec)}`, head: ['Ekstensi', 'Panggilan', 'Durasi', 'Estimasi biaya'], row: r => [NM(r), num(r.total), A.dur(r.sec), A.rp(r.cost)] }) }));
+    row(C({ title: 'Penerima panggilan dari luar', sub: 'Dijawab langsung atau diterima lewat transfer', load: W('inext'), draw: d => d.rows.length ? { cfg: { type: 'hbar', labels: d.rows.map(nm), title: i => NM(d.rows[i]), series: [{ label: 'Langsung', color: '--s2', data: d.rows.map(r => r.direct || 0) }, { label: 'Transfer', color: '--s1', data: d.rows.map(r => r.transfer || 0) }] }, table: { head: ['Ekstensi', 'Langsung', 'Transfer', 'Total'], rows: d.rows.map(r => [NM(r), num(r.direct), num(r.transfer), num(r.total)]) } } : null }),
+      C({ title: 'Penelepon paling sering', sub: 'Nomor luar yang menghubungi kantor', load: W('callers'), draw: hb('total', 'Panggilan', '--s2', { lab: r => r.mark ? `${r.mark.length > 14 ? r.mark.slice(0, 13) + '…' : r.mark} · ${r.label}` : r.label, full: r => r.mark ? `${r.mark} (${r.label})` : r.label, tip: r => `${num(r.missed)} tak terjawab`, head: ['Nomor', 'Panggilan', 'Tak terjawab', 'Durasi'], row: r => [r.mark ? `${r.label} · ${r.mark}` : r.label, num(r.total), num(r.missed), A.dur(r.sec)] }) }));
+    row(C({ title: 'Nomor tujuan paling sering', sub: 'Panggilan keluar', load: W('dest'), draw: hb('total', 'Panggilan', '--s3', { lab: r => r.label, full: r => `${r.label} (${A.CAT[r.category] || ''})`, tip: r => `${A.durLong(r.sec)}, ${A.rp(r.cost)}`, head: ['Nomor', 'Kategori', 'Panggilan', 'Durasi', 'Estimasi biaya'], row: r => [r.label, A.CAT[r.category], num(r.total), A.dur(r.sec), A.rp(r.cost)] }) }),
+      C({ title: 'Kategori panggilan keluar', sub: 'Dikelompokkan dari awalan nomor', load: W('category'), draw: hb('total', 'Panggilan', '--s3', { lab: r => A.CAT[r.category], full: r => A.CAT[r.category], tip: r => `${A.durLong(r.sec)}, ${A.rp(r.cost)}`, head: ['Kategori', 'Panggilan', 'Durasi', 'Estimasi biaya'], row: r => [A.CAT[r.category], num(r.total), A.dur(r.sec), A.rp(r.cost)] }) }));
+    row(C({ title: 'Pemakaian saluran CO', load: W('co'), draw: d => d.rows.length ? { cfg: { type: 'bar', labels: d.rows.map(r => 'CO ' + r.co + (A.look.co_down?.[r.co] ? ` (${A.look.co_down[r.co].status})` : '')), title: i => `CO ${d.rows[i].co} · ${d.rows[i].name || 'belum terdaftar'}`, series: S.slice(1).map(([k, [l, c]]) => ({ label: l, color: c, data: d.rows.map(r => r[k]) })) }, table: { head: ['Saluran', 'Masuk', 'Keluar', 'Durasi', 'Estimasi biaya'], rows: d.rows.map(r => [h`${A.coMark(r.co)} · ${r.name || 'belum terdaftar'}`, num(r.in), num(r.out), A.dur(r.sec), A.rp(r.cost)]) } } : null }));
+  }
+  const bar = $('.tb', el);
+  bar.onchange = e => { if (!e.target.name) return; f[e.target.name] = e.target.value; if (f.start && f.end && f.start > f.end) { A.toast('Tanggal awal melebihi tanggal akhir.', 'bad'); return; } draw(); };
+  bar.onclick = e => { const k = e.target.closest('[data-r]')?.dataset.r; if (!k) return; f.start = k === 'all' ? '' : iso(new Date(end.getFullYear(), end.getMonth() - k + 1, 1)); f.end = k === 'all' ? '' : iso(new Date(end.getFullYear(), end.getMonth() + 1, 0)); $$('[name]', bar).forEach(i => i.value = f[i.name]); draw(); };
+  draw();
+}

@@ -1,0 +1,23 @@
+# Konfigurasi dan rahasia milik tiap server
+config.php
+storage/secret.php
+
+# Data asli: backup, log, dan berkas di Recycle Bin
+storage/backups/
+storage/logs/
+storage/trash/
+
+# Data panggilan mentah jangan pernah ikut terunggah
+*.TXT
+Capture SMDR*
+*.csv
+*.xlsx
+*.gz
+*.log
+*.sql
+!database/smdr_v2.sql
+
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,20 @@
+export default async function (el, A) {
+  const { h, $, put, icon, badge, num } = A, M = 'backup', K = { auto: ['Otomatis', 'info'], manual: ['Manual', ''], prarestore: ['Sebelum restore', 'warn'], unggah: ['Diunggah', ''] };
+  const d = await A.get('backup.list');
+  put(el, h`${A.head('Backup & Restore', 'Salinan lengkap data aplikasi: panggilan, karyawan, pengguna, pengaturan, dan log.', h`${A.can(M, 'export') ? h`<button class="btn" data-sql>${icon('download', 's')}Unduh .sql</button>` : ''}${A.can(M, 'update') ? h`<label class="btn">${icon('import', 's')}Unggah backup<input type="file" accept=".gz" hidden></label>` : ''}${A.can(M, 'create') ? h`<button class="btn primary" data-new>${icon('backup', 's')}Backup sekarang</button>` : ''}`)}
+  <div class="note ${d.auto ? '' : 'warn'}">${icon(d.auto ? 'info' : 'warn')}<div>${d.auto ? `Backup harian aktif dan disimpan ${d.keep} hari. ${d.mirror ? `Salinan kedua di ${d.mirror}.` : 'Semua backup masih berada di komputer yang sama; unduh berkala atau isi backup_mirror di config.php agar ada salinan di disk lain.'}` : 'Backup harian dimatikan di Pengaturan.'}</div></div><section class="card" data-t></section>`);
+  const load = async () => { try { t.rows((await A.get('backup.list')).rows); } catch (e) { A.fail(e); } };
+  const t = A.table($('[data-t]', el), {
+    rows: d.rows, reload: load, search: 'Cari berkas…', empty: ['Belum ada backup', 'Klik Backup sekarang untuk membuat yang pertama.'], text: r => `${r.name} ${K[r.kind]?.[0]} ${r.by}`, filters: [{ k: 'kind', l: 'Jenis', options: Object.entries(K).map(([k, v]) => [k, v[0]]) }],
+    cols: [{ k: 'created_at', l: 'Data per tanggal', sort: true, f: r => h`<b class="nowrap">${A.dt(r.created_at, 1)}</b><small class="mono">${r.name}</small>` }, { k: 'kind', l: 'Jenis', sort: true, f: r => r.valid ? badge(...(K[r.kind] || [r.kind])) : badge('Rusak', 'bad') }, { k: 'calls', l: 'Panggilan', r: 1, sort: true, f: r => num(r.calls) }, { k: 'size', l: 'Ukuran', r: 1, sort: true, f: r => A.size(r.size) }, { k: 'by', l: 'Dibuat oleh', sort: true }],
+    acts: r => h`${A.can(M, 'export') ? h`<button class="ib s" data-act="dl" title="Unduh" aria-label="Unduh">${icon('download', 's')}</button>` : ''}${A.can(M, 'update') && r.valid ? h`<button class="btn s" data-act="res">${icon('undo', 's')}Pulihkan</button>` : ''}${A.can(M, 'delete') ? h` <button class="ib s" data-act="del" title="Hapus" aria-label="Hapus">${icon('trash', 's')}</button>` : ''}`,
+    on: {
+      dl: r => A.download('backup.download', { name: r.name }).catch(A.fail),
+      del: async r => { if (await A.confirm({ title: 'Hapus backup ini?', text: `${r.name} dipindahkan ke Recycle Bin dan masih memakai ruang disk sampai dihapus permanen.`, danger: 1, ok: 'Hapus', run: () => A.post('backup.delete', { name: r.name }) })) load(); },
+      res: async r => { const x = await A.confirm({ title: 'Pulihkan data?', danger: 1, ok: 'Pulihkan data', typed: 'PULIHKAN', password: 1, text: `Seluruh data diganti dengan keadaan ${A.dt(r.created_at)}. Perubahan setelah itu hilang, termasuk pengguna dan password. Backup pengaman dibuat dulu, audit trail tetap dipertahankan, dan semua orang harus login ulang.`, run: p => A.post('backup.restore', { name: r.name, confirm_password: p }) }); if (x) A.logoutTo(`Data berhasil dipulihkan ke keadaan ${A.dt(x.created_at)}. Silakan masuk kembali.`); },
+    },
+  });
+  const b = $('[data-new]', el); if (b) b.onclick = async () => { b.disabled = true; try { const r = await A.post('backup.create'); A.toast(`Backup selesai, ${num(r.rows)} baris, ${A.size(r.size)}.${r.mirror === false ? ' Salinan ke folder kedua gagal.' : ''}`, r.mirror === false ? 'bad' : 'good'); await load(); } catch (e) { A.fail(e); } b.disabled = false; };
+  const s = $('[data-sql]', el); if (s) s.onclick = () => A.download('backup.sql').catch(A.fail);
+  const f = $('input[type=file]', el); if (f) f.onchange = async () => { if (!f.files[0]) return; try { await A.upload('backup.upload', f.files[0]); A.toast('Berkas diperiksa dan valid. Klik Pulihkan bila ingin memakainya.'); await load(); } catch (e) { A.fail(e); } f.value = ''; };
+}

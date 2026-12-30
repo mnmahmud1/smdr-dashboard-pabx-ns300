@@ -1,0 +1,12 @@
+export default async function (el, A, q) {
+  const { h, $, put, icon, badge } = A, u = A.can('anomalies', 'update');
+  const S = { low: ['Rendah', '', 'info'], medium: ['Sedang', 'info', 'info'], high: ['Tinggi', 'warn', 'warn'], critical: ['Kritis', 'crit', 'shield'] }, T = { baru: ['Baru', 'bad'], ditinjau: ['Ditinjau', 'warn'], selesai: ['Selesai', 'good'], aman: ['Bukan ancaman', ''] }, st = Object.entries(T).map(([k, v]) => [k, v[0]]);
+  put(el, h`${A.head('Deteksi Anomali', 'Tanda akses ilegal: tebak password, token palsu, sesi dibajak, pola serangan, dan akses tanpa izin.')}<section class="card" data-t></section>`);
+  const t = A.table($('[data-t]', el), {
+    route: 'anomalies.list', search: 'Cari kejadian, IP, pengguna…', empty: ['Belum ada anomali', 'Kejadian mencurigakan akan tercatat otomatis di sini.'], initial: q.status ? { status: q.status } : {},
+    filters: [{ k: 'status', l: 'Status', options: st }, { k: 'severity', l: 'Tingkat', options: Object.entries(S).map(([k, v]) => [k, v[0]]) }, { k: 'start', l: 'Dari tanggal', type: 'date' }, { k: 'end', l: 'Sampai tanggal', type: 'date' }],
+    cols: [{ k: 'severity', l: 'Tingkat', sort: true, f: r => badge(...S[r.severity]) }, { k: 'title', l: 'Kejadian', f: r => h`<b>${r.title}</b><small style="max-width:460px;overflow-wrap:anywhere">${r.detail}</small>` }, { k: 'username', l: 'Pengguna' }, { k: 'ip', l: 'IP & lokasi', f: r => h`${r.ip}<small>${r.location}</small>` }, { k: 'hits', l: 'Kali', r: 1, sort: true }, { k: 'last_at', l: 'Terakhir', sort: true, f: r => h`<span class="nowrap">${A.date(r.last_at)}</span><small>${A.time(r.last_at, 1)}</small>` }, { k: 'status', l: 'Status', f: r => h`${badge(...T[r.status])}${r.note ? h`<small>${r.note}</small>` : ''}` }, { k: 'updated_at', l: 'Terakhir diubah', sort: true, f: A.updated }],
+    acts: () => u ? h`<button class="btn s" data-act="rev">Tinjau</button>` : '',
+    on: { rev: r => A.form({ title: r.title, route: 'anomalies.save', draft: 'anomalies', data: r, onsaved: () => { t.load(); A.tick(); }, fields: [{ type: 'html', html: h`<dl class="dl" style="margin-bottom:18px"><dt>Rincian</dt><dd>${r.detail || '–'}</dd><dt>IP & lokasi</dt><dd>${r.ip} · ${r.location}</dd><dt>Perangkat</dt><dd>${r.device}</dd><dt>Pertama</dt><dd>${A.dt(r.created_at, 1)}</dd><dt>Terakhir</dt><dd>${A.dt(r.last_at, 1)} (${r.hits} kali)</dd></dl>` }, { name: 'status', label: 'Status', type: 'select', required: 1, wide: 1, options: st }, { name: 'note', label: 'Catatan tindak lanjut', type: 'textarea', wide: 1, max: 500 }] }) },
+  });
+}

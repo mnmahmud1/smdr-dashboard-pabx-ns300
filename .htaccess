@@ -1,0 +1,20 @@
+Options -Indexes
+DirectoryIndex index.php
+# Folder tersembunyi seperti .git tidak boleh dibuka lewat browser
+RedirectMatch 404 "/\.(?!well-known)"
+RedirectMatch 404 "/(database|config\.example\.php)"
+<FilesMatch "^(config\.php|\.|.*\.(md|sql|log|gz|bat|ini)$)">
+    Require all denied
+</FilesMatch>
+<IfModule mod_php.c>
+    php_value post_max_size 64M
+    php_value upload_max_filesize 64M
+</IfModule>
+<IfModule mod_php7.c>
+    php_value post_max_size 64M
+    php_value upload_max_filesize 64M
+</IfModule>
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
