@@ -34,7 +34,7 @@ Proyek ini adalah pembaruan dari versi lama. Aplikasinya ditulis ulang dengan da
 | Input data | Diolah dulu dengan skrip di Google Colab, lalu diunggah sebagai CSV | Tempel teks mentah atau pilih berkas `.TXT`, langsung dengan preview |
 | Panggilan keluar dan tak terjawab | Sebagian tidak tersimpan | Dibaca dan dibedakan: internal, masuk, keluar, tak terjawab, transfer |
 | Data ganda | Tidak dikenali otomatis | Dikenali dan dilewati otomatis |
-| Biaya | – | Estimasi tarif IndiHome: lokal, interlokal, seluler, SLI |
+| Biaya | Tarif tunggal per menit | Estimasi tarif IndiHome: lokal, interlokal, seluler, SLI |
 | Laporan | Laporan umum | Umum, per ekstensi, serta speed dial & marking; cetak/PDF dan Excel |
 | Pengguna | Tanpa login | Login, peran, dan izin per menu |
 | Keamanan | – | Audit trail, penguncian login, deteksi anomali |
